@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { registrarVenta, descargarComprobante } = require('../controllers/ventaController');
+const { registrarVenta, descargarComprobante, getAll } = require('../controllers/ventaController');
 
+router.get('/', getAll);
 router.post('/', registrarVenta);
 router.get('/comprobante/:filename', descargarComprobante);
 

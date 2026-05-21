@@ -1,6 +1,26 @@
-node_modules/
+# Variables de entorno
 .env
-dist/
-build/
-.DS_Store
+.env.production
+*.env
+
+# Archivos de base de datos
+*.sql
+dump_*.sql
+ferreteria_backup.sql
+
+# Documentos y datos sensibles
+*.pdf
+*.xlsx
+DOCUMENTO_FUNCIONAL.md
+FORMATO_CARGA_DATOS.md
+
+# Carpetas de generación
+backend/uploads/
+backend/public/
+backend/comprobantes/
+Deploy/
+Imagenes/
+
+# Logs y temporales
 *.log
+temp/

@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Plus, Edit2, Trash2, Search, User } from 'lucide-react';
+import { useNotification } from '../context/NotificationContext';
 
-const API_URL = 'http://localhost:4000/api/clientes';
+const API_URL = '/api/clientes';
 
 export default function Clientes() {
+    const { notify, confirm } = useNotification();
     const [clientes, setClientes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -27,7 +29,7 @@ export default function Clientes() {
     const fetchClientes = async () => {
         try {
             const res = await axios.get(API_URL);
-            setClientes(res.data);
+            setClientes(Array.isArray(res.data) ? res.data : []);
             setLoading(false);
         } catch (error) {
             console.error(error);
@@ -48,7 +50,7 @@ export default function Clientes() {
             resetForm();
         } catch (error) {
             console.error(error);
-            alert('Error al guardar');
+            notify('Error al guardar', 'error');
         }
     };
 
@@ -66,10 +68,10 @@ export default function Clientes() {
     };
 
     const handleDelete = async (id) => {
-        if (window.confirm('¿Eliminar cliente?')) {
+        confirm('¿Eliminar cliente?', async () => {
             await axios.delete(`${API_URL}/${id}`);
             fetchClientes();
-        }
+        });
     };
 
     const resetForm = () => {
@@ -92,14 +94,14 @@ export default function Clientes() {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex justify-between items-center">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-white mb-1">Gestión de Clientes</h1>
-                    <p className="text-gray-400">Administra tu cartera de clientes</p>
+                    <h1 className="text-2xl font-bold text-slate-900 mb-1">Gestión de Clientes</h1>
+                    <p className="text-slate-500">Administra tu cartera de clientes</p>
                 </div>
                 <button
                     onClick={() => { resetForm(); setShowModal(true); }}
-                    className="btn-primary flex items-center gap-2"
+                    className="btn-primary flex w-full items-center justify-center gap-2 sm:w-auto"
                 >
                     <Plus size={20} />
                     Nuevo Cliente
@@ -109,16 +111,16 @@ export default function Clientes() {
             {/* Search & Stats */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="glass-panel p-4 col-span-2 flex items-center gap-3">
-                    <Search className="text-gray-400" />
+                    <Search className="text-slate-400" />
                     <input
                         type="text"
                         placeholder="Buscar por nombre o documento..."
-                        className="bg-transparent border-none outline-none text-white w-full placeholder-gray-500"
+                        className="bg-transparent border-none outline-none text-slate-800 w-full placeholder-slate-400"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                <div className="glass-panel p-4 flex items-center justify-between text-indigo-300">
+                <div className="glass-panel p-4 flex items-center justify-between text-indigo-600">
                     <div className="flex items-center gap-2">
                         <User size={20} />
                         <span>Total Clientes</span>
@@ -128,9 +130,9 @@ export default function Clientes() {
             </div>
 
             {/* Table */}
-            <div className="glass-panel overflow-hidden">
+            <div className="glass-panel responsive-table overflow-hidden">
                 <table className="w-full text-left">
-                    <thead className="bg-black/20 text-gray-400 uppercase text-xs font-semibold">
+                    <thead className="bg-slate-50 text-slate-500 uppercase text-xs font-semibold">
                         <tr>
                             <th className="p-4">Documento</th>
                             <th className="p-4">Nombre / Razón Social</th>
@@ -138,27 +140,27 @@ export default function Clientes() {
                             <th className="p-4 text-center">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/5">
+                    <tbody className="divide-y divide-slate-100">
                         {loading ? (
-                            <tr><td colSpan="4" className="p-8 text-center text-gray-500">Cargando...</td></tr>
+                            <tr><td colSpan="4" className="p-8 text-center text-slate-400">Cargando...</td></tr>
                         ) : filteredClientes.map(cliente => (
-                            <tr key={cliente.id} className="hover:bg-white/5 transition-colors">
+                            <tr key={cliente.id} className="hover:bg-slate-50 transition-colors">
                                 <td className="p-4">
-                                    <span className="bg-indigo-500/20 text-indigo-300 px-2 py-1 rounded text-xs font-bold mr-2">
+                                    <span className="bg-indigo-100 text-indigo-700 px-2 py-1 rounded text-xs font-bold mr-2">
                                         {cliente.tipo_documento}
                                     </span>
                                     {cliente.numero_documento}
                                 </td>
-                                <td className="p-4 font-medium text-white">{cliente.nombre_razon_social}</td>
-                                <td className="p-4 text-sm text-gray-400">
+                                <td className="p-4 font-medium text-slate-800">{cliente.nombre_razon_social}</td>
+                                <td className="p-4 text-sm text-slate-500">
                                     <div>{cliente.telefono || '-'}</div>
-                                    <div className="text-xs text-gray-500">{cliente.email}</div>
+                                    <div className="text-xs text-slate-400">{cliente.email}</div>
                                 </td>
                                 <td className="p-4 flex gap-2 justify-center">
-                                    <button onClick={() => handleEdit(cliente)} className="p-2 hover:bg-white/10 rounded-lg text-blue-400 transition-colors">
+                                    <button onClick={() => handleEdit(cliente)} className="p-2 hover:bg-slate-100 rounded-lg text-blue-600 transition-colors">
                                         <Edit2 size={18} />
                                     </button>
-                                    <button onClick={() => handleDelete(cliente.id)} className="p-2 hover:bg-white/10 rounded-lg text-red-400 transition-colors">
+                                    <button onClick={() => handleDelete(cliente.id)} className="p-2 hover:bg-slate-100 rounded-lg text-red-600 transition-colors">
                                         <Trash2 size={18} />
                                     </button>
                                 </td>
@@ -171,14 +173,14 @@ export default function Clientes() {
             {/* Modal */}
             {showModal && (
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-                    <div className="glass-panel w-full max-w-lg p-6 animate-in zoom-in-95 duration-200">
-                        <h2 className="text-xl font-bold text-white mb-4">
+                    <div className="glass-panel modal-card w-full max-w-lg p-6 animate-in zoom-in-95 duration-200">
+                        <h2 className="text-xl font-bold text-slate-900 mb-4">
                             {editingId ? 'Editar Cliente' : 'Nuevo Cliente'}
                         </h2>
                         <form onSubmit={handleSubmit} className="space-y-4">
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label className="block text-xs font-medium text-gray-400 mb-1">Tipo Doc</label>
+                                    <label className="block text-xs font-medium text-slate-500 mb-1">Tipo Doc</label>
                                     <select
                                         className="glass-input w-full [&>option]:text-black"
                                         value={formData.tipo_documento}
@@ -190,7 +192,7 @@ export default function Clientes() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-medium text-gray-400 mb-1">Número</label>
+                                    <label className="block text-xs font-medium text-slate-500 mb-1">Número</label>
                                     <input
                                         type="text"
                                         className="glass-input w-full"
@@ -201,7 +203,7 @@ export default function Clientes() {
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-gray-400 mb-1">Nombre Completo / Razón Social</label>
+                                <label className="block text-xs font-medium text-slate-500 mb-1">Nombre Completo / Razón Social</label>
                                 <input
                                     type="text"
                                     className="glass-input w-full"
@@ -211,7 +213,7 @@ export default function Clientes() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-gray-400 mb-1">Dirección</label>
+                                <label className="block text-xs font-medium text-slate-500 mb-1">Dirección</label>
                                 <input
                                     type="text"
                                     className="glass-input w-full"
@@ -219,9 +221,9 @@ export default function Clientes() {
                                     onChange={e => setFormData({ ...formData, direccion: e.target.value })}
                                 />
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label className="block text-xs font-medium text-gray-400 mb-1">Teléfono</label>
+                                    <label className="block text-xs font-medium text-slate-500 mb-1">Teléfono</label>
                                     <input
                                         type="tel"
                                         className="glass-input w-full"
@@ -230,7 +232,7 @@ export default function Clientes() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-medium text-gray-400 mb-1">Email</label>
+                                    <label className="block text-xs font-medium text-slate-500 mb-1">Email</label>
                                     <input
                                         type="email"
                                         className="glass-input w-full"
@@ -240,15 +242,15 @@ export default function Clientes() {
                                 </div>
                             </div>
 
-                            <div className="flex justify-end gap-3 pt-4">
+                            <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end">
                                 <button
                                     type="button"
                                     onClick={() => setShowModal(false)}
-                                    className="px-4 py-2 text-gray-300 hover:text-white transition-colors"
+                                    className="px-4 py-2 text-slate-500 hover:text-slate-700 transition-colors"
                                 >
                                     Cancelar
                                 </button>
-                                <button type="submit" className="btn-primary">
+                                <button type="submit" className="btn-primary w-full sm:w-auto">
                                     Guardar
                                 </button>
                             </div>

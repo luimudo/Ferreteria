@@ -46,11 +46,14 @@ const Correlativo = sequelize.define('correlativos', {
     tipo_comprobante: DataTypes.STRING,
     serie: DataTypes.STRING,
     numero_actual: DataTypes.INTEGER
-}, { timestamps: false });
+}, { 
+    tableName: 'correlativos',
+    timestamps: false 
+});
 
 const Venta = sequelize.define('ventas', {
-    cliente_id: DataTypes.INTEGER, // Added
-    usuario_id: DataTypes.INTEGER, // Added
+    cliente_id: DataTypes.INTEGER,
+    usuario_id: DataTypes.INTEGER,
     tipo_comprobante: DataTypes.STRING,
     serie: DataTypes.STRING,
     numero: DataTypes.STRING,
@@ -62,6 +65,7 @@ const Venta = sequelize.define('ventas', {
     total: DataTypes.DECIMAL(10, 2),
     estado: DataTypes.ENUM('EMITIDO', 'ANULADO')
 }, {
+    tableName: 'ventas',
     timestamps: true,
     createdAt: 'created_at',
     updatedAt: false
@@ -124,6 +128,17 @@ const Compra = sequelize.define('compras', {
     updatedAt: false
 });
 
+const Configuracion = sequelize.define('configuracion', {
+    nombre_empresa: DataTypes.STRING,
+    direccion: DataTypes.STRING,
+    telefono: DataTypes.STRING,
+    logo_url: DataTypes.STRING,
+    tipo_impresora: DataTypes.ENUM('ETIQUETERA', 'IMPRESORA')
+}, {
+    tableName: 'configuracion',
+    timestamps: false
+});
+
 const DetalleCompra = sequelize.define('detalle_compras', {
     cantidad: DataTypes.DECIMAL(10, 3),
     costo_unitario: DataTypes.DECIMAL(10, 2),
@@ -163,5 +178,6 @@ module.exports = {
     DetalleVenta,
     PagoVenta,
     Compra,
-    DetalleCompra
+    DetalleCompra,
+    Configuracion
 };

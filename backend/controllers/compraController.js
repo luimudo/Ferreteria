@@ -1,15 +1,31 @@
 const { Compra, DetalleCompra, Producto, Proveedor, sequelize } = require('../models');
+const { Op } = require('sequelize');
 
 exports.getAll = async (req, res) => {
     try {
+        const { desde, hasta } = req.query;
+        const where = {};
+
+        if (desde || hasta) {
+            where.fecha_emision = {};
+            if (desde) where.fecha_emision[Op.gte] = new Date(desde + 'T00:00:00');
+            if (hasta) where.fecha_emision[Op.lte] = new Date(hasta + 'T23:59:59');
+        }
+
         const compras = await Compra.findAll({
+            where,
             include: [
-                { model: Proveedor, attributes: ['razon_social'] }
+                { model: Proveedor, attributes: ['razon_social', 'ruc'] },
+                { 
+                    model: DetalleCompra, 
+                    include: [{ model: Producto, attributes: ['nombre', 'unidad_medida'] }] 
+                }
             ],
-            order: [['created_at', 'DESC']]
+            order: [['fecha_emision', 'DESC'], ['created_at', 'DESC']]
         });
         res.json(compras);
     } catch (error) {
+        console.error('Error al obtener compras:', error);
         res.status(500).json({ error: error.message });
     }
 };
@@ -19,12 +35,16 @@ exports.create = async (req, res) => {
     try {
         const { proveedor_id, usuario_id, tipo_comprobante, numero, condicioni_pago, total_compra, detalles } = req.body;
 
+        // Generate current date for Peru (-05:00)
+        const nowPeru = new Date(new Date().toLocaleString("en-US", {timeZone: "America/Lima"}));
+
         // 1. Create Purchase Header
         const compra = await Compra.create({
             proveedor_id,
             usuario_id,
             tipo_comprobante,
             numero,
+            fecha_emision: nowPeru, // Added for timezone consistency
             condicion_pago: condicioni_pago || 'CONTADO',
             total_compra,
             estado: 'REGISTRADO'

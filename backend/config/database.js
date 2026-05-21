@@ -9,6 +9,11 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST || 'localhost',
     dialect: 'mysql',
     logging: false, // Set to console.log to see SQL queries
+    timezone: '-05:00', // Peru Time Zone
+    dialectOptions: {
+      dateStrings: true,
+      typeCast: true
+    },
     pool: {
       max: 5,
       min: 0,

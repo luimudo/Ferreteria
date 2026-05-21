@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(__NEW_LINE_6fd45e03bca6288c__ powershell -Command \":*)",
+      "Bash(__NEW_LINE_8f8e4de9181aab17__ powershell -Command \":*)",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -u root -pF@milia2022 db_ferreteria -e \"SELECT id, nombre_empresa, logo_url, tipo_impresora FROM configuracion;\")",
+      "Bash(__NEW_LINE_962c3bec8f26689b__ powershell -Command \":*)",
+      "Bash(pip show:*)",
+      "Bash(npm list:*)",
+      "Bash(ls \"C:/Program Files/MySQL/MySQL Server\"*)",
+      "Read(//c/xampp/mysql/bin/**)",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -h MYSQL1001.site4now.net -u abc351_market -pF@milia2022 db_abc351_market -e \"SELECT c.nombre AS categoria, p.id, p.nombre AS producto, p.stock_actual AS stock, p.precio_compra AS precio_compra, p.precio_venta AS PV FROM productos p INNER JOIN categorias c ON p.categoria_id = c.id ORDER BY c.nombre, p.nombre;\")",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -h MYSQL1001.site4now.net -u abc351_market -pF@milia2022 db_abc351_market --table -e \"SELECT c.nombre AS CATEGORIA, p.id AS ID, p.nombre AS PRODUCTO, p.unidad_medida AS UNIDAD, p.stock_actual AS STOCK, p.precio_compra AS ''P.COMPRA'', p.precio_venta AS ''P.VENTA'' FROM productos p INNER JOIN categorias c ON p.categoria_id = c.id ORDER BY c.nombre, p.nombre;\")",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -u root -pF@milia2022 db_ferreteria -e \"SELECT id, nombre FROM categorias; SELECT MAX\\(id\\) AS max_prod FROM productos;\")",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -h MYSQL1001.site4now.net -u abc351_market -pF@milia2022 db_abc351_market -e \"SELECT id, nombre FROM categorias ORDER BY id;\")",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -u root -pF@milia2022 db_ferreteria -e \":*)",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -u root -pF@milia2022 db_ferreteria -e \"SELECT id, nombre FROM categorias ORDER BY id;\")",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -u root -pF@milia2022 db_ferreteria -e \"SELECT * FROM correlativos;\")",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -u root -pF@milia2022 db_ferreteria -e \"SELECT COUNT\\(*\\) total_productos FROM productos; SELECT COUNT\\(*\\) total_clientes FROM clientes;\")",
+      "Bash(grep -v ^$)",
+      "Bash(echo \"SELECT ''''categorias'''' AS tabla, COUNT\\(*\\) AS total FROM categorias UNION ALL SELECT ''''productos'''', COUNT\\(*\\) FROM productos UNION ALL SELECT ''''clientes'''', COUNT\\(*\\) FROM clientes UNION ALL SELECT ''''correlativos'''', COUNT\\(*\\) FROM correlativos;\")",
+      "Bash(ls d:/Desarrollos/Ferreteria/Deploy_ac1c58/*.config)",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -u root -pF@milia2022 db_ferreteria -e \"SELECT id, nombre_completo, username, rol, estado FROM usuarios;\")",
+      "Bash(\"C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.exe\" -h MYSQL1001.site4now.net -u abc351_market -pF@milia2022 db_abc351_market -e \"SELECT id, nombre_completo, username, rol, estado FROM usuarios;\")"
+    ],
+    "additionalDirectories": [
+      "d:\\Desarrollos\\Ferreteria"
+    ]
+  }
+}
