@@ -63,6 +63,29 @@ export default function Dashboard() {
 
     const aplicarFiltros = () => fetchReportes();
 
+    const anularVenta = async (venta) => {
+        const motivo = window.prompt(`Motivo de anulación para ${venta.serie}-${venta.numero}:`);
+        if (!motivo?.trim()) return;
+        if (!window.confirm('Se anulará la venta y se restaurará el stock. ¿Deseas continuar?')) return;
+        try {
+            const { data } = await axios.patch(`${API_VENTAS}/${venta.id}/anular`, { motivo });
+            if (data.pdfUrl) {
+                const pdf = await axios.get(data.pdfUrl, { responseType: 'blob' });
+                const url = URL.createObjectURL(pdf.data);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `anulacion-${venta.serie}-${venta.numero}.pdf`;
+                link.click();
+                URL.revokeObjectURL(url);
+            }
+            window.alert('Venta anulada y documento de sustento generado.');
+            fetchResumen();
+            fetchReportes();
+        } catch (error) {
+            window.alert(error.response?.data?.error || 'No se pudo anular la venta');
+        }
+    };
+
     if (loading) {
         return (
             <div className="flex items-center justify-center h-64 text-slate-400">
@@ -75,7 +98,7 @@ export default function Dashboard() {
         ? Math.max(...resumen.ventas_por_dia.map(d => d.total))
         : 1;
 
-    const totalVentas = ventas.reduce((a, v) => a + parseFloat(v.total || 0), 0);
+    const totalVentas = ventas.filter((v) => v.estado === 'EMITIDO').reduce((a, v) => a + parseFloat(v.total || 0), 0);
     const totalCompras = compras.reduce((a, c) => a + parseFloat(c.total_compra || 0), 0);
 
     return (
@@ -307,7 +330,7 @@ export default function Dashboard() {
 
                 {/* Tabla */}
                 {activeTab === 'ventas' ? (
-                    <ReporteVentas ventas={ventas} total={totalVentas} loading={loadingReporte} onViewDetail={setViewingSale} />
+                    <ReporteVentas ventas={ventas} total={totalVentas} loading={loadingReporte} onViewDetail={setViewingSale} onVoid={anularVenta} />
                 ) : (
                     <ReporteCompras compras={compras} total={totalCompras} loading={loadingReporte} onViewDetail={setViewingPurchase} />
                 )}
@@ -496,7 +519,7 @@ const TabButton = ({ active, onClick, label }) => (
     </button>
 );
 
-const ReporteVentas = ({ ventas, total, loading, onViewDetail }) => (
+const ReporteVentas = ({ ventas, total, loading, onViewDetail, onVoid }) => (
     <div className="responsive-table">
         <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-slate-500 uppercase text-xs font-bold border-y border-slate-100">
@@ -524,9 +547,12 @@ const ReporteVentas = ({ ventas, total, loading, onViewDetail }) => (
                                 {v.condicion_pago}
                             </span>
                         </td>
-                        <td className="p-4 text-right font-mono font-bold text-emerald-600">S/ {fmt(v.total)}</td>
+                        <td className={`p-4 text-right font-mono font-bold ${v.estado === 'ANULADO' ? 'text-slate-400 line-through' : 'text-emerald-600'}`}>S/ {fmt(v.total)}</td>
                         <td className="p-4 text-center">
-                            <button onClick={() => onViewDetail(v)} className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"><Eye size={18} /></button>
+                            <div className="flex items-center justify-center gap-1">
+                                <button onClick={() => onViewDetail(v)} className="p-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"><Eye size={18} /></button>
+                                {v.estado === 'EMITIDO' ? <button onClick={() => onVoid(v)} className="rounded-lg px-2 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-50">Anular</button> : <span className="text-[10px] font-bold text-rose-600">ANULADO</span>}
+                            </div>
                         </td>
                     </tr>
                 ))}

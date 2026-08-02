@@ -87,6 +87,7 @@ const Ventas = () => {
                 id: prod.id,
                 nombre: prod.nombre,
                 precio_venta: parseFloat(prod.precio_venta),
+                stock_disponible: stockDisponible,
                 cantidad: 1,
                 subtotal: parseFloat(prod.precio_venta)
             }]);
@@ -97,13 +98,30 @@ const Ventas = () => {
         setItems(items.filter(i => i.id !== id));
     };
 
+    const updateQuantity = (id, value) => {
+        const cantidad = Number(value);
+        if (!Number.isFinite(cantidad) || cantidad < 1) return;
+
+        const item = items.find((current) => current.id === id);
+        if (!item) return;
+
+        if (cantidad > item.stock_disponible) {
+            notify(`No hay suficiente stock. Disponible: ${item.stock_disponible}`, 'warning');
+            return;
+        }
+
+        setItems(items.map((current) => current.id === id
+            ? { ...current, cantidad, subtotal: cantidad * current.precio_venta }
+            : current
+        ));
+    };
+
     const handleProcessSale = async (e) => {
         e.preventDefault();
         setProcessing(true);
         try {
             const payload = {
                 cliente_id: selectedCliente,
-                usuario_id: 1, // Hardcoded for now, auth later
                 tipo_comprobante: tipoComprobante,
                 condicion_pago: condicionPago,
                 metodo_pago: metodoPago,
@@ -124,10 +142,29 @@ const Ventas = () => {
                 fetchData(); // Refresh stock
             }
         } catch (error) {
-            console.error(error);
-            notify('Error al procesar la venta: ' + (error.response?.data?.message || error.message), 'error');
+            const detail = error.response?.data?.message || error.message;
+            console.error('Error al procesar la venta:', detail, error.response?.data);
+            notify('Error al procesar la venta: ' + detail, 'error');
         } finally {
             setProcessing(false);
+        }
+    };
+
+    const handleDownloadComprobante = async () => {
+        if (!ventaResultado?.pdfUrl) return;
+
+        try {
+            const response = await axios.get(ventaResultado.pdfUrl, { responseType: 'blob' });
+            const url = URL.createObjectURL(response.data);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${ventaResultado.tipo_comprobante}-${ventaResultado.serie}-${ventaResultado.numero}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            notify('No se pudo descargar el comprobante', 'error');
         }
     };
 
@@ -220,7 +257,12 @@ const Ventas = () => {
                         </div>
                     ) : (
                         items.map(item => (
-                            <CartItem key={item.id} item={item} onRemove={() => removeFromCart(item.id)} />
+                            <CartItem
+                                key={item.id}
+                                item={item}
+                                onRemove={() => removeFromCart(item.id)}
+                                onQuantityChange={(value) => updateQuantity(item.id, value)}
+                            />
                         ))
                     )}
                 </div>
@@ -294,14 +336,14 @@ const Ventas = () => {
                                     Cerrar
                                 </button>
                                 {ventaResultado.pdfUrl && (
-                                    <a
-                                        href={ventaResultado.pdfUrl}
-                                        download
+                                    <button
+                                        type="button"
+                                        onClick={handleDownloadComprobante}
                                         className="btn-primary flex flex-1 items-center justify-center gap-2 rounded-xl py-3"
                                     >
                                         <Download size={18} />
                                         Descargar
-                                    </a>
+                                    </button>
                                 )}
                             </div>
                         </div>
@@ -476,12 +518,24 @@ const ProductCard = ({ product, onClick }) => (
     </div>
 );
 
-const CartItem = ({ item, onRemove }) => (
+const CartItem = ({ item, onRemove, onQuantityChange }) => (
     <div className="group flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-white p-3 shadow-sm transition-colors hover:border-slate-200">
         <div className="min-w-0 flex-1">
             <div className="line-clamp-1 text-sm font-bold text-slate-800">{item.nombre}</div>
-            <div className="text-xs text-slate-500 mt-1 font-mono">
-                <span className="text-indigo-600 font-bold">{item.cantidad}</span> x S/ {item.precio_venta.toFixed(2)}
+            <div className="mt-2 flex items-center gap-2 text-xs text-slate-500 font-mono">
+                <label className="font-medium" htmlFor={`cantidad-${item.id}`}>Cant.</label>
+                <input
+                    id={`cantidad-${item.id}`}
+                    type="number"
+                    min="1"
+                    max={item.stock_disponible}
+                    step="1"
+                    value={item.cantidad}
+                    onChange={(event) => onQuantityChange(event.target.value)}
+                    className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-center font-bold text-indigo-600 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    aria-label={`Cantidad de ${item.nombre}`}
+                />
+                <span>x S/ {item.precio_venta.toFixed(2)}</span>
             </div>
         </div>
         <div className="flex items-center gap-3 text-right">

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import axios from 'axios';
 
-const DEFAULT_CONFIG = { nombre_empresa: 'Ferreteria PRO', logo_url: null };
+const DEFAULT_CONFIG = { nombre_empresa: 'Venta Express', logo_url: null };
 const ConfigContext = createContext(DEFAULT_CONFIG);
 
 export const ConfigProvider = ({ children }) => {
@@ -19,10 +19,8 @@ export const ConfigProvider = ({ children }) => {
     }, []);
 
     useEffect(() => {
-        if (config.nombre_empresa) {
-            document.title = config.nombre_empresa;
-        }
-    }, [config.nombre_empresa]);
+        document.title = 'Venta Express';
+    }, []);
 
     return <ConfigContext.Provider value={config}>{children}</ConfigContext.Provider>;
 };

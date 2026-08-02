@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ferreteria-pro-v2';
+const CACHE_NAME = 'venta-express-v1';
 
 const getBasePath = () => {
     const scopeUrl = new URL(self.registration.scope);

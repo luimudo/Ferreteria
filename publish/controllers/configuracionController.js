@@ -1,12 +1,13 @@
 const { Configuracion } = require('../models');
+const { tenantWhere, tenantData } = require('../utils/tenant');
 
 exports.getConfig = async (req, res) => {
     try {
         // Use findOrCreate to ensure record with ID 1 always exists
         const [config, created] = await Configuracion.findOrCreate({
-            where: { id: 1 },
+            where: tenantWhere(req),
             defaults: {
-                nombre_empresa: 'Ferretería PRO',
+                nombre_empresa: 'Venta Express',
                 tipo_impresora: 'IMPRESORA'
             }
         });
@@ -20,7 +21,7 @@ exports.getConfig = async (req, res) => {
 exports.updateConfig = async (req, res) => {
     try {
         const { nombre_empresa, direccion, telefono, tipo_impresora } = req.body;
-        const updateData = { nombre_empresa, direccion, telefono, tipo_impresora };
+        const updateData = tenantData(req, { nombre_empresa, direccion, telefono, tipo_impresora });
 
         if (req.file) {
             updateData.logo_url = `/uploads/logo/${req.file.filename}`;
@@ -28,12 +29,12 @@ exports.updateConfig = async (req, res) => {
 
         // Ensure record exists before updating
         await Configuracion.findOrCreate({
-            where: { id: 1 },
-            defaults: { nombre_empresa: 'Ferretería PRO' }
+            where: tenantWhere(req),
+            defaults: { nombre_empresa: 'Venta Express' }
         });
 
-        await Configuracion.update(updateData, { where: { id: 1 } });
-        const updated = await Configuracion.findByPk(1);
+        await Configuracion.update(updateData, { where: tenantWhere(req) });
+        const updated = await Configuracion.findOne({ where: tenantWhere(req) });
         res.json(updated);
     } catch (error) {
         console.error('Error in updateConfig:', error);

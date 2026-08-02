@@ -4,6 +4,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { getConfig, updateConfig } = require('../controllers/configuracionController');
+const { requireRole } = require('../middleware/auth');
 
 // Ensure upload directory exists
 const uploadDir = 'uploads/logo';
@@ -24,6 +25,6 @@ const storage = multer.diskStorage({
 const upload = multer({ storage: storage });
 
 router.get('/', getConfig);
-router.put('/', upload.single('logo'), updateConfig);
+router.put('/', requireRole('ADMIN'), upload.single('logo'), updateConfig);
 
 module.exports = router;

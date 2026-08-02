@@ -1,10 +1,11 @@
 const { Compra, DetalleCompra, Producto, Proveedor, sequelize } = require('../models');
 const { Op } = require('sequelize');
+const { tenantWhere, tenantData } = require('../utils/tenant');
 
 exports.getAll = async (req, res) => {
     try {
         const { desde, hasta } = req.query;
-        const where = {};
+        const where = tenantWhere(req);
 
         if (desde || hasta) {
             where.fecha_emision = {};
@@ -33,35 +34,35 @@ exports.getAll = async (req, res) => {
 exports.create = async (req, res) => {
     const t = await sequelize.transaction();
     try {
-        const { proveedor_id, usuario_id, tipo_comprobante, numero, condicioni_pago, total_compra, detalles } = req.body;
+        const { proveedor_id, tipo_comprobante, numero, condicioni_pago, total_compra, detalles } = req.body;
 
         // Generate current date for Peru (-05:00)
         const nowPeru = new Date(new Date().toLocaleString("en-US", {timeZone: "America/Lima"}));
 
         // 1. Create Purchase Header
-        const compra = await Compra.create({
+        const compra = await Compra.create(tenantData(req, {
             proveedor_id,
-            usuario_id,
+            usuario_id: req.user.id,
             tipo_comprobante,
             numero,
             fecha_emision: nowPeru, // Added for timezone consistency
             condicion_pago: condicioni_pago || 'CONTADO',
             total_compra,
             estado: 'REGISTRADO'
-        }, { transaction: t });
+        }), { transaction: t });
 
         // 2. Create Details and Update Stock
         for (const detalle of detalles) {
-            await DetalleCompra.create({
+            await DetalleCompra.create(tenantData(req, {
                 compra_id: compra.id,
                 producto_id: detalle.producto_id,
                 cantidad: detalle.cantidad,
                 costo_unitario: detalle.costo_unitario,
                 subtotal: detalle.subtotal
-            }, { transaction: t });
+            }), { transaction: t });
 
             // Update Stock
-            const producto = await Producto.findByPk(detalle.producto_id, { transaction: t });
+            const producto = await Producto.findOne({ where: tenantWhere(req, { id: detalle.producto_id }), transaction: t });
             if (producto) {
                 // Assuming simple weighted average cost or just updating price? 
                 // For now, let's just update stock and maybe purchase price

@@ -42,11 +42,12 @@ export default function Categorias() {
                 await axios.post(API_URL, formData);
             }
             setShowModal(false);
-            fetchCategorias();
+            await fetchCategorias();
             resetForm();
+            notify(editingId ? 'Categoría actualizada correctamente' : 'Categoría creada correctamente', 'success');
         } catch (error) {
             console.error(error);
-            notify('Error al guardar', 'error');
+            notify(error.response?.data?.error || 'Error al guardar la categoría', 'error');
         }
     };
 

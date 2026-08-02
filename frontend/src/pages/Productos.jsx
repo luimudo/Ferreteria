@@ -53,11 +53,12 @@ export default function Productos() {
                 await axios.post(API_URL, formData);
             }
             setShowModal(false);
-            fetchData();
+            await fetchData();
             resetForm();
+            notify(editingId ? 'Producto actualizado correctamente' : 'Producto creado correctamente', 'success');
         } catch (error) {
             console.error(error);
-            notify('Error al guardar', 'error');
+            notify(error.response?.data?.error || 'Error al guardar el producto', 'error');
         }
     };
 
@@ -79,7 +80,8 @@ export default function Productos() {
     const handleDelete = async (id) => {
         confirm('¿Eliminar producto?', async () => {
             await axios.delete(`${API_URL}/${id}`);
-            fetchData();
+            await fetchData();
+            notify('Producto eliminado correctamente', 'success');
         });
     };
 

@@ -1,152 +1,83 @@
 param(
-    [string]$PublishDir = (Join-Path $PSScriptRoot 'publish'),
-    [string]$ArchivePath = (Join-Path $PSScriptRoot 'deploy.zip'),
-    [string]$EnvFile = '',
-    [switch]$SkipZip
+  [string]$EnvFile = ".\\backend\\.env",
+  [switch]$SkipArchive
 )
 
-Set-StrictMode -Version Latest
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = "Stop"
+$root = $PSScriptRoot
+$backend = Join-Path $root "backend"
+$frontend = Join-Path $root "frontend"
+$finalPublish = Join-Path $root "publish"
+$stagingPublish = Join-Path $root "publish_staging"
+$publish = $stagingPublish
+$zipFile = Join-Path $root "deploy.zip"
+$envSource = Join-Path $root $EnvFile
 
-function Resolve-WorkspacePath {
-    param([string]$PathToResolve)
-
-    if ([System.IO.Path]::IsPathRooted($PathToResolve)) {
-        return [System.IO.Path]::GetFullPath($PathToResolve)
-    }
-
-    return [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot $PathToResolve))
+if (!(Test-Path (Join-Path $frontend "node_modules"))) {
+  throw "No existe frontend/node_modules. Instala las dependencias solo en tu equipo de desarrollo antes de publicar."
 }
 
-function Assert-WorkspacePath {
-    param([string]$PathToCheck)
-
-    $fullPath = Resolve-WorkspacePath $PathToCheck
-    $workspaceRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
-
-    if (-not $fullPath.StartsWith($workspaceRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
-        throw "La ruta '$fullPath' esta fuera del workspace."
-    }
-
-    return $fullPath
+if (!(Test-Path (Join-Path $backend "node_modules"))) {
+  throw "No existe backend/node_modules. Instala las dependencias solo en tu equipo de desarrollo antes de publicar."
 }
 
-function Copy-IfExists {
-    param(
-        [string]$Source,
-        [string]$Destination
-    )
-
-    if (Test-Path $Source) {
-        Copy-Item -Recurse -Force $Source $Destination
-    }
+if (!(Test-Path $envSource)) {
+  throw "No se encontro el archivo de entorno: $envSource"
 }
 
-$repoRoot = Assert-WorkspacePath $PSScriptRoot
-$backendDir = Join-Path $repoRoot 'backend'
-$frontendDir = Join-Path $repoRoot 'frontend'
-$publishDirFull = Assert-WorkspacePath $PublishDir
-$archivePathFull = Assert-WorkspacePath $ArchivePath
-
-if (-not (Test-Path (Join-Path $frontendDir 'node_modules'))) {
-    throw "Faltan dependencias en frontend. Ejecuta npm install localmente antes de publicar."
-}
-
-if (-not (Test-Path (Join-Path $backendDir 'node_modules'))) {
-    throw "Faltan dependencias en backend. Ejecuta npm install localmente antes de publicar."
-}
-
-if ([string]::IsNullOrWhiteSpace($EnvFile)) {
-    $publishEnv = Join-Path $backendDir '.env.publish'
-    $defaultEnv = Join-Path $backendDir '.env'
-
-    if (Test-Path $publishEnv) {
-        $EnvFile = $publishEnv
-    } elseif (Test-Path $defaultEnv) {
-        $EnvFile = $defaultEnv
-        Write-Warning "Usando backend\.env para empaquetar. Si tu hosting usa otra base de datos, crea backend\.env.publish y vuelve a ejecutar."
-    }
-}
-
-if (-not [string]::IsNullOrWhiteSpace($EnvFile)) {
-    $EnvFile = Assert-WorkspacePath $EnvFile
-
-    if (-not (Test-Path $EnvFile)) {
-        throw "No se encontro el archivo de entorno '$EnvFile'."
-    }
-}
-
-Push-Location $frontendDir
+Push-Location $frontend
 try {
-    Write-Host 'Construyendo frontend...'
-    cmd /c npm run build
-} finally {
-    Pop-Location
+  & npm.cmd run build
+  if ($LASTEXITCODE -ne 0) { throw "La compilacion del frontend fallo." }
+}
+finally {
+  Pop-Location
 }
 
-if (Test-Path $publishDirFull) {
-    Write-Host "Limpiando $publishDirFull ..."
-    Remove-Item -Recurse -Force $publishDirFull
+# El paquete se arma en staging. Asi una interrupcion no deja publish incompleto.
+if (Test-Path $stagingPublish) { Remove-Item -LiteralPath $stagingPublish -Recurse -Force }
+New-Item -ItemType Directory -Path $publish | Out-Null
+
+foreach ($file in @("app.js", "server.js", "package.json", "package-lock.json", "web.config")) {
+  Copy-Item -LiteralPath (Join-Path $backend $file) -Destination $publish -Force
 }
 
-New-Item -ItemType Directory -Path $publishDirFull | Out-Null
-New-Item -ItemType Directory -Path (Join-Path $publishDirFull 'logs') | Out-Null
-
-Write-Host 'Copiando backend runtime...'
-$runtimeItems = @(
-    'app.js',
-    'config',
-    'controllers',
-    'models',
-    'routes',
-    'node_modules',
-    'package.json',
-    'package-lock.json',
-    'web.config'
-)
-
-foreach ($item in $runtimeItems) {
-    Copy-Item -Recurse -Force (Join-Path $backendDir $item) $publishDirFull
+foreach ($directory in @("config", "controllers", "middleware", "models", "routes", "utils", "node_modules")) {
+  Copy-Item -LiteralPath (Join-Path $backend $directory) -Destination $publish -Recurse -Force
 }
 
-Write-Host 'Copiando archivos publicos compilados...'
-Copy-Item -Recurse -Force (Join-Path $frontendDir 'dist') (Join-Path $publishDirFull 'public')
+# Un solo sitio: el backend sirve el frontend compilado desde public/.
+Copy-Item -LiteralPath (Join-Path $frontend "dist") -Destination (Join-Path $publish "public") -Recurse -Force
+Copy-Item -LiteralPath $envSource -Destination (Join-Path $publish ".env") -Force
 
-Write-Host 'Copiando datos persistentes existentes...'
-Copy-IfExists (Join-Path $backendDir 'uploads') (Join-Path $publishDirFull 'uploads')
-Copy-IfExists (Join-Path $backendDir 'comprobantes') (Join-Path $publishDirFull 'comprobantes')
+# Conserva documentos y adjuntos ya existentes cuando se publiquen desde desarrollo.
+foreach ($directory in @("uploads", "comprobantes")) {
+  $source = Join-Path $backend $directory
+  $destination = Join-Path $publish $directory
+  if (Test-Path $source) {
+    Copy-Item -LiteralPath $source -Destination $destination -Recurse -Force
+  }
+  else {
+    New-Item -ItemType Directory -Path $destination | Out-Null
+  }
+}
+New-Item -ItemType Directory -Path (Join-Path $publish "logs") -Force | Out-Null
 
-if (-not (Test-Path (Join-Path $publishDirFull 'uploads'))) {
-    New-Item -ItemType Directory -Path (Join-Path $publishDirFull 'uploads') | Out-Null
+$required = @("app.js", "server.js", "web.config", ".env", "models\\index.js", "controllers", "middleware", "config", "routes", "utils", "public\\index.html", "node_modules\\express\\package.json")
+$missing = $required | Where-Object { !(Test-Path (Join-Path $publish $_)) }
+if ($missing) { throw "El paquete de publicacion esta incompleto: $($missing -join ', ')" }
+
+if (Test-Path $finalPublish) { Remove-Item -LiteralPath $finalPublish -Recurse -Force }
+Move-Item -LiteralPath $stagingPublish -Destination $finalPublish
+$publish = $finalPublish
+
+if (!$SkipArchive) {
+  if (Test-Path $zipFile) { Remove-Item -LiteralPath $zipFile -Force }
+  # tar.exe es el empaquetador ZIP incluido en Windows y resulta mucho mas rapido
+  # que Compress-Archive al incluir node_modules.
+  & tar.exe -a -c -f $zipFile -C $publish .
+  if ($LASTEXITCODE -ne 0) { throw "No se pudo generar deploy.zip." }
 }
 
-if (-not (Test-Path (Join-Path $publishDirFull 'comprobantes'))) {
-    New-Item -ItemType Directory -Path (Join-Path $publishDirFull 'comprobantes') | Out-Null
-}
-
-if (-not [string]::IsNullOrWhiteSpace($EnvFile)) {
-    Write-Host "Copiando archivo de entorno desde $EnvFile ..."
-    Copy-Item -Force $EnvFile (Join-Path $publishDirFull '.env')
-} else {
-    Write-Warning 'No se copio ningun .env. Debes subir uno manualmente antes de arrancar la app en el hosting.'
-}
-
-if (-not $SkipZip) {
-    if (Test-Path $archivePathFull) {
-        Remove-Item -Force $archivePathFull
-    }
-
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
-    Write-Host "Generando zip $archivePathFull ..."
-    [System.IO.Compression.ZipFile]::CreateFromDirectory($publishDirFull, $archivePathFull, [System.IO.Compression.CompressionLevel]::Optimal, $false)
-}
-
-$publishSizeMb = [math]::Round(((Get-ChildItem -Recurse -Force $publishDirFull | Measure-Object Length -Sum).Sum / 1MB), 2)
-Write-Host "Publicacion lista en: $publishDirFull"
-Write-Host "Tamano aproximado: $publishSizeMb MB"
-
-if (-not $SkipZip) {
-    $zipSizeMb = [math]::Round(((Get-Item $archivePathFull).Length / 1MB), 2)
-    Write-Host "ZIP listo en: $archivePathFull"
-    Write-Host "Tamano ZIP: $zipSizeMb MB"
-}
+Write-Host "Publicacion lista: $publish"
+if (!$SkipArchive) { Write-Host "Archivo para FTP: $zipFile" }

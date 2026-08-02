@@ -17,29 +17,32 @@ const getResumen = async (req, res) => {
         const [ventasHoy] = await sequelize.query(
             `SELECT COUNT(*) as \`count\`, COALESCE(SUM(total), 0) as total
              FROM ventas
-             WHERE DATE(COALESCE(fecha_emision, created_at)) = CURDATE()
+             WHERE negocio_id = :negocioId
+               AND DATE(COALESCE(fecha_emision, created_at)) = CURDATE()
                AND estado = 'EMITIDO'`,
-            { type: QueryTypes.SELECT }
+            { type: QueryTypes.SELECT, replacements: { negocioId: req.negocioId } }
         );
 
         // 2. Ventas del mes
         const [ventasMes] = await sequelize.query(
             `SELECT COUNT(*) as \`count\`, COALESCE(SUM(total), 0) as total
              FROM ventas
-             WHERE MONTH(COALESCE(fecha_emision, created_at)) = MONTH(CURDATE())
+             WHERE negocio_id = :negocioId
+               AND MONTH(COALESCE(fecha_emision, created_at)) = MONTH(CURDATE())
                AND YEAR(COALESCE(fecha_emision, created_at)) = YEAR(CURDATE())
                AND estado = 'EMITIDO'`,
-            { type: QueryTypes.SELECT }
+            { type: QueryTypes.SELECT, replacements: { negocioId: req.negocioId } }
         );
 
         // 3. Compras del mes
         const [comprasMes] = await sequelize.query(
             `SELECT COUNT(*) as \`count\`, COALESCE(SUM(total_compra), 0) as total
              FROM compras
-             WHERE MONTH(COALESCE(fecha_emision, created_at)) = MONTH(CURDATE())
+             WHERE negocio_id = :negocioId
+               AND MONTH(COALESCE(fecha_emision, created_at)) = MONTH(CURDATE())
                AND YEAR(COALESCE(fecha_emision, created_at)) = YEAR(CURDATE())
                AND estado = 'REGISTRADO'`,
-            { type: QueryTypes.SELECT }
+            { type: QueryTypes.SELECT, replacements: { negocioId: req.negocioId } }
         );
 
         // 4. Ganancia bruta = ventas mes - compras mes
@@ -50,11 +53,12 @@ const getResumen = async (req, res) => {
             `SELECT DATE(COALESCE(fecha_emision, created_at)) as dia,
                     COALESCE(SUM(total), 0) as total
              FROM ventas
-             WHERE COALESCE(fecha_emision, created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+             WHERE negocio_id = :negocioId
+               AND COALESCE(fecha_emision, created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
                AND estado = 'EMITIDO'
              GROUP BY DATE(COALESCE(fecha_emision, created_at))
              ORDER BY dia ASC`,
-            { type: QueryTypes.SELECT }
+            { type: QueryTypes.SELECT, replacements: { negocioId: req.negocioId } }
         );
 
         // 6. Top 5 productos más vendidos del mes
@@ -65,22 +69,23 @@ const getResumen = async (req, res) => {
              FROM detalle_ventas dv
              JOIN productos p ON dv.producto_id = p.id
              JOIN ventas v ON dv.venta_id = v.id
-             WHERE MONTH(COALESCE(v.fecha_emision, v.created_at)) = MONTH(CURDATE())
+             WHERE v.negocio_id = :negocioId
+               AND MONTH(COALESCE(v.fecha_emision, v.created_at)) = MONTH(CURDATE())
                AND YEAR(COALESCE(v.fecha_emision, v.created_at)) = YEAR(CURDATE())
                AND v.estado = 'EMITIDO'
              GROUP BY p.id, p.nombre
              ORDER BY total_vendido DESC
              LIMIT 5`,
-            { type: QueryTypes.SELECT }
+            { type: QueryTypes.SELECT, replacements: { negocioId: req.negocioId } }
         );
 
         // 7. Alertas de stock bajo
         const alertasStock = await sequelize.query(
             `SELECT nombre, stock_actual, stock_minimo
              FROM productos
-             WHERE stock_actual <= stock_minimo AND estado = 1
+             WHERE negocio_id = :negocioId AND stock_actual <= stock_minimo AND estado = 1
              LIMIT 10`,
-            { type: QueryTypes.SELECT }
+            { type: QueryTypes.SELECT, replacements: { negocioId: req.negocioId } }
         );
 
         res.json({

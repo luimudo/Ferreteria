@@ -1,6 +1,6 @@
 # Publicacion En Hosting Windows Sin npm install
 
-Este proyecto ya puede publicarse en un hosting Windows con `httpPlatformHandler` sin ejecutar `npm install` en el servidor.
+Este proyecto ya puede publicarse como un unico sitio Node.js en IIS con `httpPlatformHandler`, sin ejecutar `npm install` en el servidor.
 
 ## Que genera el publish
 
@@ -9,7 +9,8 @@ El script `build_publish.ps1` arma una carpeta `publish/` y un `deploy.zip` con:
 - backend listo para ejecutar
 - `node_modules` del backend ya incluidos
 - frontend ya compilado en `public/`
-- `web.config` para hosting Node en IIS con `httpPlatformHandler`
+- `server.js` como punto de inicio para IIS + `httpPlatformHandler`
+- `web.config` para servir assets y enrutar API/SPA al mismo proceso Node
 - carpetas `uploads/`, `comprobantes/` y `logs/`
 - archivo `.env` si le indicas uno
 
@@ -20,7 +21,7 @@ En tu maquina local deben existir:
 - `frontend/node_modules`
 - `backend/node_modules`
 
-Si el hosting usa una base de datos distinta a tu entorno local, crea un archivo `backend/.env.publish` basado en [backend/.env.production.example](D:/Desarrollos/Ferreteria/backend/.env.production.example).
+La publicacion actual usa `backend/.env`, ya configurado para la base de datos remota. Si necesitas otro entorno, crea `backend/.env.publish` a partir de `backend/.env.production.example`.
 
 ## Comando
 
@@ -53,4 +54,12 @@ El sitio debe tener soporte para:
 - `httpPlatformHandler`
 - URL Rewrite
 
+No definas `PORT` en el archivo `.env` de produccion: `httpPlatformHandler`
+lo inyecta automaticamente y la aplicacion escucha ese valor.
+
+En el panel de Node.js configura el archivo de inicio como `server.js` y la
+raiz de la aplicacion como la carpeta donde se subio el contenido de `publish`.
+
 No hace falta subir `frontend/src`, ni `frontend/node_modules`, ni ejecutar `npm install`.
+
+El proceso de IIS debe tener permiso de escritura (Modificar) sobre las carpetas `uploads`, `comprobantes` y `logs`, para adjuntos, PDFs y registros de la aplicacion.

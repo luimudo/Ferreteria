@@ -117,7 +117,6 @@ export default function Compras() {
             tipo_comprobante: cabecera.tipo_comprobante,
             numero: cabecera.numero,
             condicion_pago: cabecera.condicion_pago,
-            usuario_id: 1, // Hardcoded for now
             total_compra: total,
             detalles: detalles.map(d => ({
                 producto_id: d.producto_id,

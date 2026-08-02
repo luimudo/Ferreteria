@@ -2,6 +2,7 @@ const { Venta, PagoVenta, Cliente, DetalleVenta, Producto } = require('../models
 const { Op } = require('sequelize');
 const sequelize = require('../config/database');
 const { QueryTypes } = require('sequelize');
+const { tenantWhere } = require('../utils/tenant');
 
 /**
  * GET /api/creditos
@@ -11,10 +12,10 @@ const getCreditos = async (req, res) => {
     try {
         const { estado_deuda } = req.query; // PENDIENTE | PAGADO | (vacío = todos)
 
-        const where = {
+        const where = tenantWhere(req, {
             condicion_pago: 'CREDITO',
             estado: 'EMITIDO'
-        };
+        });
 
         if (estado_deuda) {
             where.estado_deuda = estado_deuda;
@@ -69,14 +70,14 @@ const registrarAbono = async (req, res) => {
     const t = await sequelize.transaction();
     try {
         const { ventaId } = req.params;
-        const { monto, metodo_pago, referencia, usuario_id = 1 } = req.body;
+        const { monto, metodo_pago, referencia } = req.body;
 
         if (!monto || parseFloat(monto) <= 0) {
             return res.status(400).json({ error: 'El monto debe ser mayor a 0' });
         }
 
         const venta = await Venta.findOne({
-            where: { id: ventaId, condicion_pago: 'CREDITO', estado: 'EMITIDO' },
+            where: tenantWhere(req, { id: ventaId, condicion_pago: 'CREDITO', estado: 'EMITIDO' }),
             include: [{ model: PagoVenta, attributes: ['monto'] }],
             transaction: t
         });
@@ -99,7 +100,8 @@ const registrarAbono = async (req, res) => {
         // Registrar pago
         await PagoVenta.create({
             venta_id: venta.id,
-            usuario_id,
+            usuario_id: req.user.id,
+            negocio_id: req.negocioId,
             fecha_pago: nowPeru,
             monto: parseFloat(monto),
             metodo_pago: metodo_pago || 'EFECTIVO',
